@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ORIENTAL × IIT (BHU) KASHIYATRA ’27 — Operator Studio</title>
+  <link rel="stylesheet" href="assets/fonts/fonts.css" />
+  <link rel="stylesheet" href="styles.css" />
+  <script defer src="js/state.js"></script>
+  <script defer src="js/bundled-assets.js"></script>
+  <script defer src="js/motifs.js"></script>
+  <script defer src="js/scenes.js"></script>
+  <script defer src="js/studio.js"></script>
+</head>
+<body>
+  <div id="studio-app">
+    <!-- Operator Live Stage Preview -->
+    <main id="stage-area">
+      <div id="wall-status-strip">
+        <span id="master-spec-pill" class="status-pill">MASTER CANVAS: 1920×1080 (16:9)</span>
+        <span id="mapping-status-pill" class="status-pill is-fit">18:9 MAPPING: FIT (NO DISTORTION)</span>
+        <span id="output-status-pill" class="status-pill">LED Output: Disconnected</span>
+        <span id="mapping-warning-pill" class="status-pill is-warn hidden"></span>
+      </div>
+
+      <div id="canvas-viewport" class="preview-16-9 map-fit">
+        <div id="canvas-frame">
+          <div class="wall-margin wall-margin-left" aria-hidden="true">UNUSED SIDE</div>
+          <canvas id="led-canvas" width="1920" height="1080"></canvas>
+          <div class="wall-margin wall-margin-right" aria-hidden="true">UNUSED SIDE</div>
+        </div>
+      </div>
+
+      <div id="recording-badge" class="hidden" aria-live="polite">
+        <span class="rec-dot"></span>
+        <span id="recording-status-text">REC 1920×1080</span>
+      </div>
+    </main>
+
+    <div id="toast-container" aria-live="polite"></div>
+
+    <!-- Hidden File Inputs -->
+    <input id="logo-input-oriental" type="file" accept=".png,.webp,.svg,.gif,.jpg,.jpeg,image/png,image/webp,image/svg+xml,image/gif,image/jpeg" class="hidden" />
+    <input id="guest-portrait-input-0" type="file" accept=".png,.webp,.svg,.gif,.jpg,.jpeg,image/png,image/webp,image/svg+xml,image/gif,image/jpeg" class="hidden" />
+    <input id="guest-portrait-input-1" type="file" accept=".png,.webp,.svg,.gif,.jpg,.jpeg,image/png,image/webp,image/svg+xml,image/gif,image/jpeg" class="hidden" />
+
+    <button id="reveal-dock-btn" type="button" title="Show Operator Dock (H)">Show Dock (H)</button>
+
+    <!-- Operator Control Studio (Separate from Clean LED Output Window) -->
+    <footer id="operator-dock" aria-label="Operator Control Studio">
+      <section id="dock-drawer" class="hidden" aria-label="Studio Settings Drawer">
+        <div class="drawer-header">
+          <span id="drawer-title" class="drawer-title">Settings</span>
+          <button id="drawer-close-btn" type="button" class="btn">Close</button>
+        </div>
+
+        <!-- Drawer: Display & 18:9 LED Mapping -->
+        <div id="drawer-display" class="drawer-body hidden">
+          <div class="drawer-grid">
+            <div class="panel-card">
+              <span class="panel-label">Preview Aspect &amp; 18:9 Wall Mapping</span>
+              <div class="context-group">
+                <button id="preview-16-9-btn" type="button" class="btn">16:9 Master</button>
+                <button id="preview-18-9-btn" type="button" class="btn">18:9 Panel Preview (2:1)</button>
+              </div>
+              <div class="context-group">
+                <button id="map-fit-btn" type="button" class="btn">Fit (Default · No Distortion)</button>
+                <button id="map-fill-btn" type="button" class="btn">Fill / Crop</button>
+                <button id="map-stretch-btn" type="button" class="btn">Stretch</button>
+              </div>
+              <div id="drawer-mapping-warning" class="panel-warning hidden"></div>
+              <p class="panel-note">
+                Authored output stays 1920×1080 (16:9). Fit shows the complete image without distortion with unused side areas on a 2:1 panel.
+              </p>
+            </div>
+
+            <div class="panel-card">
+              <span class="panel-label">Configurable Stage-Safe Guide (Operator Only)</span>
+              <div class="context-group">
+                <button id="drawer-safezone-btn" type="button" class="btn">Safe Guide: OFF (G)</button>
+              </div>
+              <label class="range-group">
+                <span class="panel-label">Lower Clearance</span>
+                <input id="safe-clearance-slider" type="range" min="20" max="55" value="36" />
+                <span id="safe-clearance-val" class="mono-val">36%</span>
+              </label>
+              <p class="panel-note">
+                Visible only in the operator preview; never shown on the separate LED output or recordings.
+              </p>
+            </div>
+
+            <div class="panel-card">
+              <span class="panel-label">Brightness &amp; Motion Comfort</span>
+              <label class="range-group">
+                <span class="panel-label">LED Dimmer</span>
+                <input id="drawer-brightness-slider" type="range" min="25" max="100" value="90" />
+                <span id="drawer-brightness-val" class="mono-val">90%</span>
+              </label>
+              <div class="context-group">
+                <button id="calm-motion-btn" type="button" class="btn">Reduced Motion / Low-Flash: OFF (C)</button>
+                <button id="cut-mode-btn" type="button" class="btn">Emergency Hard Cut: OFF</button>
+              </div>
+              <p class="panel-note">Hold Shift + Arrow/Scene key for an instant hard cut without transition.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Drawer: Official Oriental Logo (Opening Slide Only) -->
+        <div id="drawer-logos" class="drawer-body hidden">
+          <p class="panel-note" style="margin-bottom:8px;">
+            Only the transparent <strong>Oriental logo</strong> appears on <strong>Phase 1 (Opening Reveal)</strong>. No logos appear on the Teaser or phases 2–7.
+          </p>
+          <div id="logo-error-box" class="panel-error hidden" style="margin-bottom:10px;"></div>
+          <div class="drawer-grid" id="logo-cards-container"></div>
+          <div class="context-group" style="margin-top:10px;">
+            <span class="panel-label">When Removed:</span>
+            <button id="fallback-wordmark-btn" type="button" class="btn">Text Wordmark</button>
+            <button id="fallback-placeholder-btn" type="button" class="btn">Empty Slot</button>
+          </div>
+        </div>
+
+        <!-- Drawer: Optional Metadata -->
+        <div id="drawer-metadata" class="drawer-body hidden">
+          <div class="drawer-grid">
+            <div class="panel-card">
+              <span class="panel-label">Optional Event Metadata (Blank = Hidden on LED Wall)</span>
+              <label class="context-group">
+                <span class="panel-label" style="min-width:90px;">Event Date</span>
+                <input id="input-event-date" type="text" class="text-input" style="flex:1;" placeholder="Optional date (hidden when blank)" />
+              </label>
+              <label class="context-group">
+                <span class="panel-label" style="min-width:90px;">Venue</span>
+                <input id="input-event-venue" type="text" class="text-input" style="flex:1;" placeholder="Optional venue (hidden when blank)" />
+              </label>
+              <div class="context-group">
+                <button id="clear-copy-btn" type="button" class="btn">Clear Optional Fields</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Drawer: Clean Canvas-Only WebM Recording -->
+        <div id="drawer-record" class="drawer-body hidden">
+          <div class="drawer-grid">
+            <div class="panel-card">
+              <span class="panel-label">Clean 1920×1080 Canvas Recording (WebM)</span>
+              <div id="rec-support-status" class="panel-note">Checking browser recording support...</div>
+              <div id="rec-target-note" class="panel-note"></div>
+              <div class="context-group">
+                <button id="rec-15s-btn" type="button" class="btn is-primary">Record 15s Clip (1920×1080)</button>
+                <button id="rec-manual-btn" type="button" class="btn is-danger">Start Manual Rec</button>
+              </div>
+              <p class="panel-note">
+                Records strictly the clean 1920×1080 visual canvas (never the dock, safe guides, or unrevealed winner names).
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Drawer: Venue Setup, Dual-Display LED Output & Shortcuts -->
+        <div id="drawer-help" class="drawer-body hidden">
+          <div class="drawer-grid">
+            <div class="panel-card">
+              <span class="panel-label">Separate LED Output Display</span>
+              <ul class="help-list">
+                <li>Click <strong>OPEN LED OUTPUT</strong> to launch the clean <code>output.html</code> window (zero controls or overlays).</li>
+                <li>If multi-screen placement is unavailable, drag the LED Output window onto the extended display and press <code>F</code> or double-click for Fullscreen.</li>
+                <li>If the LED Output window closes, the status pill warns <em>Needs Reconnect</em>; click <strong>Reconnect LED Output</strong> to restore live state immediately.</li>
+              </ul>
+            </div>
+
+            <div class="panel-card">
+              <span class="panel-label">16:9 Master vs 18:9 Physical LED Wall</span>
+              <p id="help-active-mode" class="panel-note"></p>
+              <ul class="help-list">
+                <li><strong>Fit (Default):</strong> Full 1920×1080 image, zero distortion, unused side margins on 2:1 wall.</li>
+                <li><strong>Fill / Crop:</strong> Fills panel width without distortion by cropping 6.25% top and bottom.</li>
+                <li><strong>Stretch:</strong> Distorts image horizontally (+12.5%). Test brightness, color, and text size on the physical processor &amp; wall.</li>
+              </ul>
+            </div>
+
+            <div class="panel-card">
+              <span class="panel-label">Keyboard Shortcuts (Ignored While Typing)</span>
+              <div class="kbd-grid">
+                <div><code>←</code> / <code>→</code> Prev / Next Slide</div>
+                <div><code>↑</code> / <code>↓</code> Prev / Next Theme (Ind/Couple)</div>
+                <div><code>1</code>–<code>9</code> Scenes 1–9</div>
+                <div><code>0</code> / <code>-</code> / <code>=</code> Cpl Bolly / Echoes / Form</div>
+                <div><code>H</code> Hide / Show Dock</div>
+                <div><code>F</code> Fullscreen</div>
+                <div><code>G</code> Safe-Zone Guide</div>
+                <div><code>P</code> 16:9 / 18:9 Preview</div>
+                <div><code>M</code> Cycle Fit/Crop/Stretch</div>
+                <div><code>C</code> Reduced Motion</div>
+                <div><code>Space</code> Q&amp;A Timer</div>
+                <div><code>Shift+Nav</code> Hard Cut</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Contextual Bars -->
+      <div id="context-opening-bar" class="context-bar hidden">
+        <div class="context-group">
+          <span class="panel-label" style="color:var(--accent-saffron);">Phase 1 · Opening Sequence (Oriental Logo Only)</span>
+          <button id="opening-replay-btn" type="button" class="btn is-primary">Replay Opening Reveal</button>
+          <button id="opening-hold-btn" type="button" class="btn">Skip to Hold Loop</button>
+        </div>
+      </div>
+
+      <div id="context-teaser-bar" class="context-bar hidden">
+        <div class="context-group">
+          <span class="panel-label" style="color:var(--accent-saffron);">Phase 1 · Teaser Statement (No Logo)</span>
+          <button id="teaser-coming-btn" type="button" class="btn is-active">Fashion Statement</button>
+          <button id="teaser-now-btn" type="button" class="btn">HAPPENING NOW</button>
+          <button id="teaser-replay-btn" type="button" class="btn">Replay Entrance</button>
+        </div>
+        <div class="context-group">
+          <span class="panel-label" style="color:#8ae6eb;">Auto-Spawn Timer</span>
+          <button type="button" class="btn teaser-loop-preset-btn" data-sec="5">5s</button>
+          <button type="button" class="btn teaser-loop-preset-btn is-active" data-sec="8">8s</button>
+          <button type="button" class="btn teaser-loop-preset-btn" data-sec="12">12s</button>
+          <button type="button" class="btn teaser-loop-preset-btn" data-sec="20">20s</button>
+          <label class="range-group" title="Custom auto-spawn interval in seconds (3–180s)">
+            <input id="teaser-loop-sec-input" type="number" class="text-input num-input-sm" min="3" max="180" step="1" value="8" aria-label="Auto-spawn interval in seconds" />
+            <span class="panel-label">s</span>
+          </label>
+          <button id="teaser-loop-toggle-btn" type="button" class="btn">Auto-Spawn: OFF</button>
+          <span id="teaser-loop-countdown" class="status-pill">OFF · 8s</span>
+        </div>
+      </div>
+
+      <div id="context-guest-bar" class="context-bar hidden">
+        <div class="context-group">
+          <span id="guest-bar-label" class="panel-label" style="color:var(--accent-teal);">Guest 1</span>
+          <img id="guest-portrait-thumb" class="guest-thumb hidden" alt="Guest portrait preview" />
+          <span id="guest-portrait-info" class="guest-portrait-info">No portrait</span>
+          <textarea id="guest-name-input" rows="2" class="text-input guest-textarea" placeholder="Guest Name (Enter = new line)" maxlength="160"></textarea>
+          <textarea id="guest-role-input" rows="2" class="text-input guest-textarea" placeholder="Title / Role (Enter = new line)" maxlength="160"></textarea>
+          <textarea id="guest-affil-input" rows="2" class="text-input guest-textarea" placeholder="Affiliation (Enter = new line)" maxlength="160"></textarea>
+          <textarea id="guest-desc-input" rows="2" class="text-input guest-textarea" style="min-width:210px;" placeholder="Description (Enter or | = new line)" maxlength="300"></textarea>
+          <button id="guest-portrait-upload-btn" type="button" class="btn">Upload Portrait</button>
+          <button id="guest-portrait-remove-btn" type="button" class="btn">Remove Portrait</button>
+        </div>
+        <div class="context-group">
+          <button id="guest-reveal-btn" type="button" class="btn is-teal">Visible on Wall</button>
+          <button id="guest-clear-btn" type="button" class="btn is-danger">Clear Guest</button>
+          <span id="guest-status-badge" class="status-pill">Blank (Welcome Frame)</span>
+        </div>
+      </div>
+
+      <div id="context-both-guests-bar" class="context-bar hidden">
+        <div class="context-group">
+          <span class="panel-label" style="color:var(--accent-teal);">Phase 2 · Both Guests Slide</span>
+          <button id="both-g1-vis-btn" type="button" class="btn is-teal">Guest 1: Visible</button>
+          <button id="both-g2-vis-btn" type="button" class="btn is-teal">Guest 2: Visible</button>
+          <button id="both-g1-edit-btn" type="button" class="btn">Edit Guest 1</button>
+          <button id="both-g2-edit-btn" type="button" class="btn">Edit Guest 2</button>
+        </div>
+        <div class="context-group">
+          <span id="both-guests-status-badge" class="status-pill">Blank (Welcome Frame)</span>
+        </div>
+      </div>
+
+      <div id="context-theme-bar" class="context-bar hidden">
+        <div class="context-group">
+          <span id="theme-bar-label" class="panel-label" style="color:var(--accent-saffron);">Theme Navigation</span>
+          <button id="prev-theme-btn" type="button" class="btn">▲ Prev Theme (↑)</button>
+          <button id="next-theme-btn" type="button" class="btn">▼ Next Theme (↓)</button>
+        </div>
+      </div>
+
+      <div id="context-formation-bar" class="context-bar hidden">
+        <div class="context-group">
+          <span class="panel-label" style="color:var(--accent-saffron);">Formation Round Support Copy</span>
+          <input id="formation-support-input" type="text" class="text-input" style="min-width:260px;" placeholder="Optional supporting text (hidden when blank)" maxlength="100" />
+          <button id="formation-clear-btn" type="button" class="btn">Clear</button>
+        </div>
+      </div>
+
+      <div id="context-qa-bar" class="context-bar hidden">
+        <div class="context-group">
+          <span id="qa-bar-label" class="panel-label" style="color:#8ae6eb;">Q&amp;A TIMER</span>
+          <button type="button" class="btn timer-preset-btn" data-preset="30">30s</button>
+          <button type="button" class="btn timer-preset-btn" data-preset="45">45s</button>
+          <button type="button" class="btn timer-preset-btn" data-preset="60">60s</button>
+        </div>
+        <div class="context-group">
+          <span id="dock-timer-readout" class="timer-readout">00:45</span>
+          <button id="timer-toggle-btn" type="button" class="btn is-primary">Start</button>
+          <button id="timer-reset-btn" type="button" class="btn">Reset</button>
+          <button id="qa-timer-vis-btn" type="button" class="btn is-teal">Timer: ON</button>
+        </div>
+      </div>
+
+      <div id="context-awards-bar" class="context-bar hidden">
+        <div class="context-group">
+          <span id="award-bar-title" class="panel-label" style="color:var(--accent-saffron);">Mr. Oriental</span>
+          <input id="award-name-input" type="text" class="text-input" style="min-width:220px;" placeholder="Operator-only winner name (hidden until Reveal)..." maxlength="80" />
+          <button id="award-reveal-btn" type="button" class="btn is-primary">REVEAL WINNER</button>
+          <button id="award-hide-btn" type="button" class="btn">Hide / Reset Reveal</button>
+          <button id="award-icon-toggle-btn" type="button" class="btn is-teal">ICON: ON</button>
+          <button id="award-celebrate-btn" type="button" class="btn">CELEBRATE: OFF</button>
+        </div>
+        <div class="context-group">
+          <span id="award-status-badge" class="status-pill">Unrevealed</span>
+          <button id="award-clear-all-btn" type="button" class="btn is-danger">Clear All Winner Data</button>
+          <button id="award-clear-confirm-btn" type="button" class="btn is-danger hidden">Confirm Clear All</button>
+          <button id="award-clear-cancel-btn" type="button" class="btn hidden">Cancel</button>
+        </div>
+      </div>
+
+      <div id="context-finale-bar" class="context-bar hidden">
+        <div class="context-group">
+          <span class="panel-label" style="color:var(--accent-saffron);">Phase 7 · Finale Control</span>
+          <button id="finale-trigger-btn" type="button" class="btn is-primary">Trigger Finale Sequence</button>
+          <button id="finale-ambient-btn" type="button" class="btn is-teal">Return to Ambient</button>
+        </div>
+      </div>
+
+      <!-- Row 1: Prev/Next + 7-Phase Navigator + Jump Select -->
+      <div class="dock-row">
+        <div class="strip">
+          <button id="prev-scene-btn" type="button" class="btn" title="Previous Slide (←)">◀ Prev</button>
+          <button id="next-scene-btn" type="button" class="btn" title="Next Slide (→)">Next ▶</button>
+          <div id="phase-buttons" class="strip" role="group" aria-label="7-Phase Show Navigation"></div>
+        </div>
+        <div class="context-group">
+          <span id="mini-qa-badge" class="status-pill hidden"></span>
+          <select id="all-scenes-select" class="select-input" aria-label="Jump to any scene"></select>
+        </div>
+      </div>
+
+      <!-- Row 2: Direct Sub-Scene Selector + Active Phase Indicator -->
+      <div class="dock-row">
+        <div id="subscene-buttons" class="strip" role="group" aria-label="Phase Sub-Scenes"></div>
+        <span id="active-phase-pill" class="status-pill is-live">Phase 1 — Opening Reveal</span>
+      </div>
+
+      <!-- Row 3: Separate LED Output Launch + Display/Mapping + Brightness + Drawers -->
+      <div class="dock-row">
+        <div class="context-group">
+          <button id="open-output-btn" type="button" class="btn is-primary">OPEN LED OUTPUT</button>
+          <button id="quick-preview-btn" type="button" class="btn">18:9 Preview: OFF (P)</button>
+          <button id="quick-mapping-btn" type="button" class="btn is-teal">Map: Fit</button>
+          <button id="quick-safezone-btn" type="button" class="btn">Safe Guide: OFF (G)</button>
+          <label class="range-group" title="LED Brightness Dimmer">
+            <span class="panel-label">Brightness</span>
+            <input id="quick-brightness-slider" type="range" min="25" max="100" value="90" />
+            <span id="quick-brightness-val" class="mono-val">90%</span>
+          </label>
+        </div>
+
+        <div class="context-group">
+          <button type="button" class="btn drawer-tab-btn" data-drawer="display">Display &amp; 18:9</button>
+          <button type="button" class="btn drawer-tab-btn" data-drawer="logos">Logos</button>
+          <button type="button" class="btn drawer-tab-btn" data-drawer="metadata">Metadata</button>
+          <button type="button" class="btn drawer-tab-btn" data-drawer="record">Record</button>
+          <button type="button" class="btn drawer-tab-btn" data-drawer="help">Help</button>
+          <button id="fullscreen-btn" type="button" class="btn">Fullscreen (F)</button>
+          <button id="hide-dock-btn" type="button" class="btn">Hide Dock (H)</button>
+        </div>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>
